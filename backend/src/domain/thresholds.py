@@ -55,3 +55,12 @@ def triage(record_id, bands):
     if record_id in loose.shift_hits:
         return '交班观察'
     return '未触发'
+
+
+def band_tier(score, bands):
+    """档位归属，仅由各档阈值决定：严格档 / 当前档 / 宽松档 / 未触发。"""
+    strict, current, loose = bands
+    for band, label in ((strict, '严格档'), (current, '当前档'), (loose, '宽松档')):
+        if score > band.cutoff:
+            return label
+    return '未触发'

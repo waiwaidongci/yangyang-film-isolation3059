@@ -13,12 +13,16 @@ def feature_matrix(rows):
     return np.asarray([[row[key] for key in FEATURES] for row in rows], dtype=np.float32)
 
 
-def score_groups(groups):
-    fit = feature_matrix(groups['reference_fit'])
+def validate_reference(fit):
     if np.count_nonzero(np.ptp(fit, axis=0)) < 2:
         raise ValueError('历史拟合组至少需要两项读数有变化，请核对是否导入了重复或占位读数')
     if len(np.unique(fit, axis=0)) < 16:
         raise ValueError('历史拟合组至少需要 16 种不同的读数组合，请补充独立取样')
+
+
+def build_forest(reference_rows):
+    fit = feature_matrix(reference_rows)
+    validate_reference(fit)
     forest = IsolationForest(
         n_estimators=TREE_COUNT,
         max_samples=min(SAMPLE_LIMIT, len(fit)),
@@ -28,7 +32,20 @@ def score_groups(groups):
         n_jobs=1,
     )
     forest.fit(fit)
+    return forest
+
+
+def score_readings(forest, rows):
+    return -forest.score_samples(feature_matrix(rows))
+
+
+def score_reading(forest, reading):
+    return float(-forest.score_samples(feature_matrix([reading]))[0])
+
+
+def score_groups(groups):
+    forest = build_forest(groups['reference_fit'])
     return {
-        split: -forest.score_samples(feature_matrix(groups[split]))
+        split: score_readings(forest, groups[split])
         for split in ('reference_cal', 'shift')
     }

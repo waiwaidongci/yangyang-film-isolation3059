@@ -8,6 +8,7 @@ class RunCreate(BaseModel):
     label: str = Field(min_length=2, max_length=140)
     dataset_id: int = Field(gt=0)
     settings: dict[str, float] = Field(default_factory=dict, max_length=20)
+    calibration: dict | None = Field(default=None)
 
 
 class RunInfo(BaseModel):
@@ -17,4 +18,5 @@ class RunInfo(BaseModel):
     created_at: str
     status: RunStatus
     settings: dict
+    calibration: dict | None = None
     decision: str | None

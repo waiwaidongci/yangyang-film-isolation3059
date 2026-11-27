@@ -14,7 +14,11 @@ from src.utils.time import utc_stamp
 
 def run_info(run, review):
     fields = ('id', 'label', 'dataset_id', 'created_at', 'status', 'settings')
-    return {**{key: getattr(run, key) for key in fields}, 'decision': review.decision if review else None}
+    info = {key: getattr(run, key) for key in fields}
+    if getattr(run, 'calibration', None) is not None:
+        info['calibration'] = run.calibration
+    info['decision'] = review.decision if review else None
+    return info
 
 
 def list_runs(session, actor):
@@ -53,9 +57,10 @@ def create_run(session, payload, actor):
     settings = validate_settings(payload.settings)
     created_at = utc_stamp()
     session.rollback()
-    result, error = calculate(rows, settings)
+    result, error = calculate(rows, settings, payload.calibration)
     run = Run(label=payload.label, dataset_id=payload.dataset_id, created_by=actor_id,
-              created_at=created_at, settings=settings, result=result, error=error,
+              created_at=created_at, settings=settings, calibration=payload.calibration,
+              result=result, error=error,
               status=RunStatus.FAILED if error is not None else RunStatus.COMPLETED)
     session.add(run)
     session.commit()
